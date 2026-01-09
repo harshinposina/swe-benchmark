@@ -1,0 +1,78 @@
+[project]
+name = "enval"
+version = "0.1.0"
+description = "Environment Validator"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "pydantic-settings>=2.12.0",
+    "docker>=7.1.0",
+]
+
+# Optional dependencies (extras)
+[project.optional-dependencies]
+tmux = [
+    "libtmux>=0.47.0",
+]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.1",
+    "pytest-cov>=7.0.0",
+]
+
+[project.scripts]
+enval-cli = "enval.cli:main"
+enval-lint = "enval.lint.__main__:main"
+
+[tool.ruff.lint]
+select = [
+    # unused noqa
+    "RUF100",
+    # pycodestyle
+    "E",
+    # Pyflakes
+    "F",
+    # pyupgrade
+    "UP",
+    # flake8-bugbear
+    "B",
+    # flake8-simplify
+    "SIM",
+    # isort
+    "I",
+]
+ignore = [
+    # line too long
+    "E501",
+]
+
+[tool.ruff.format]
+quote-style = "single"
+
+[tool.uv]
+default-groups = []
+
+[tool.pytest.ini_options]
+pythonpath = "src"
+testpaths = ["tests"]
+addopts = [
+    "--import-mode=importlib",   # crucial for src layout
+    "-v",
+    "-ra",
+    "--strict-markers",
+    "--cov=src/",
+    "--cov-config=.coveragerc",
+    "--cov-fail-under=99",
+]
+markers = [
+    "slow: marks tests as slow",
+    "integration: integration tests"
+]

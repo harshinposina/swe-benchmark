@@ -1,0 +1,92 @@
+workflow:
+  rules:
+    # Merge requests that target main
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
+
+    # Direct pushes to main
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
+
+    # Merge requests that target dev
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "dev"'
+
+    # Direct pushes to dev
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "dev"'
+
+    # Manual runs (via UI or API)
+    - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "trigger"'
+
+    # Otherwise, don’t run
+    - when: never
+
+stages:
+  - lint
+  - test
+  - integration
+
+default:
+  tags:
+    - test
+  interruptible: true
+
+.base_ruff:
+  stage: lint
+  image: ghcr.io/astral-sh/ruff:0.14.7-alpine
+  before_script:
+    - cd $CI_PROJECT_DIR
+    - ruff --version
+  only:
+    - merge_requests
+
+Ruff Check:
+  extends: .base_ruff
+  script:
+    - ruff check --output-format=gitlab > code-quality-report.json
+  artifacts:
+    reports:
+      codequality: $CI_PROJECT_DIR/code-quality-report.json
+    expire_in: 1 week
+
+Ruff Format:
+  extends: .base_ruff
+  script:
+    - ruff format --diff
+
+Pytest:
+  image: astral/uv:0.9.10-python3.13-alpine
+  stage: test
+  script:
+    - uv sync --dev --locked
+    - uv run pytest
+  cache:
+    key: "uv-cache"
+    paths:
+      - .venv/
+      - .uv/
+      - .cache/uv/
+  only:
+    - merge_requests
+
+.base_integration:
+  image: docker:29.0.4-cli-alpine3.22
+  services:
+    - docker:29.0.4-dind-alpine3.22
+  variables:
+    # This variable is shared by both the DinD service and Docker client.
+    # For the service, it will instruct DinD to create `docker.sock` here.
+    # For the client, it tells the Docker client which Docker Unix socket to connect to.
+    DOCKER_HOST: "unix:///runner/services/docker/docker.sock"
+  tags:
+    - docker
+  stage: integration
+  before_script:
+    - docker build -t enval-cli -f enval.Dockerfile ./
+
+Enval Python:
+  extends: .base_integration
+  script:
+    - docker run --rm -i -v /runner/services/docker/docker.sock:/var/run/docker.sock enval-cli --language python --base-path examples/demos/python/ --commit-hash 7f1baf1ce61251fa01df1395887d0831d15fcf28
+
+Enval JS:
+  extends: .base_integration
+  script:
+    - docker run --rm -i -v /runner/services/docker/docker.sock:/var/run/docker.sock enval-cli --language javascript --base-path examples/demos/javascript/ --commit-hash 8ae55b253b2a3a65cd5b8b32d9b1b5a2bbc02e77 --platform x86

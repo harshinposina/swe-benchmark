@@ -1,0 +1,5 @@
+[run]
+omit =
+    src/enval/cli.py
+    src/enval/lint/__main__.py
+    src/enval/logger.py
