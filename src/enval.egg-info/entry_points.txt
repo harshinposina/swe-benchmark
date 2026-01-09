@@ -1,0 +1,3 @@
+[console_scripts]
+enval-cli = enval.cli:main
+enval-lint = enval.lint.__main__:main

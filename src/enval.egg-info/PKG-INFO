@@ -1,0 +1,135 @@
+Metadata-Version: 2.4
+Name: enval
+Version: 0.1.0
+Summary: Environment Validator
+Requires-Python: >=3.13
+Description-Content-Type: text/markdown
+Requires-Dist: pydantic-settings>=2.12.0
+Requires-Dist: docker>=7.1.0
+Provides-Extra: tmux
+Requires-Dist: libtmux>=0.47.0; extra == "tmux"
+
+# environment-validation
+
+
+
+## Getting started
+
+This project aims to automate the validation of Dockerfile images and a corresponding test script as a healthy development environment.
+
+Most of this is accomplished by linting your for specific development languages.
+
+
+## Installation
+
+The supported Python tool is `uv`. Please refer to the [uv installation doc](https://docs.astral.sh/uv/getting-started/installation/) for installation instructions for your system. `Docker` is also required. In a future version, only `Docker` will be strictly required.
+
+After installing docker, please make sure your docker host variable in the `.env.prod` file is correct. Use `docker context ls` to figure out your Docker Endpoint.
+
+To install simply run `uv sync`. This will allow you to run `enval-cli` or `uv run enval-cli`. Autocomplete is not implemented for the command yet.
+
+## Usage
+
+To run with the default dockerfile and test script names (Dockerfile and test.sh, respectively) simply run:
+```shell
+enval-cli --language python --commit-hash 40b6bfcb1729b8aa55acc4eeffd7550150dcd37e
+```
+
+to only lint the Dockerfile and test script, use:
+```shell
+uv run enval-lint --language python --commit-hash 40b6bfcb1729b8aa55acc4eeffd7550150dcd37e
+```
+
+To run default dockerfile with change of platform (i.e dev cpu is arm but target needs to be x86 for validation to work)
+```shell
+enval-cli --language JAVA --commit-hash fe1129820cb263b3fef18ab7e95d80c228c065a1 --platform linux/amd64
+```
+
+This assume the files are in the current working directory.
+
+`commit-hash` may be the short hash as well. It is passed as a docker build arg called `SWEBENCH_COMMIT_HASH`.
+
+You can override the working directory with `--base-path`.
+Also the two files with `--dockerfile` and `test_script`.
+
+**`--debug`** will increase the verbosity of the logger. use this whenever you want to know the error message of a failing build.
+
+Default language is python. Short options will be added later.
+
+Here is a sample Dockerfile and test script.
+**NOTE**: **`ARG SWEBENCH_COMMIT_HASH`** is required and is passed via the cli.
+
+## Base Images
+
+Choose one of these base images depending on which language the repository uses:
+
+
+
+- Java:
+    * `eclipse-temurin:{VERSION_STRING_MIN_2_DOT}-jdk-alpine{VERSION_STRING_MIN_1_DOT}`
+    * `eclipse-temurin:{VERSION_STRING_MIN_2_DOT}-jdk-jammy`
+    * ✅ `eclipse-temurin:25.0.1_8-jdk-alpine-3.22`
+    * ✅ `eclipse-temurin:25.0.1_8-jdk-jammy`
+- Golang:
+    * `golang:{VERSION_STRING_MIN_2_DOT}-alpine{VERSION_STRING_MIN_1_DOT}`
+    * `golang:{VERSION_STRING_MIN_2_DOT}-bookworm`
+    * ✅ `golang:1.24.10-alpine3.22`
+    * ✅ `golang:1.24.10-bookworm`
+- Rust:
+    * `rust:{VERSION_STRING_MIN_2_DOT}-alpine{VERSION_STRING_MIN_1_DOT}`
+    * `rust:{VERSION_STRING_MIN_2_DOT}-slim-bookworm`
+    * ✅ `rust:1.91.1-alpine3.22`
+    * ✅ `rust:1.91-slim-bookworm`
+- JS/TS:
+    * `node:{VERSION_STRING_MIN_2_DOT}-alpine{WILDCARD}`
+    * `node:{VERSION_STRING_MIN_2_DOT}-bookworm-slim`
+    * ✅ `node:20.19.5-alpine3.22`
+    * ✅ `node:20.19.5-bookworm-slim`
+- Python:
+    * `astral/uv:{VERSION_STRING_MIN_2_DOT}-python{VERSION_STRING_MIN_1_DOT}-alpine`
+    * `astral/uv:{VERSION_STRING_MIN_2_DOT}-python{VERSION_STRING_MIN_1_DOT}-bookworm-slim`
+    * ✅ `astral/uv:0.9.10-python3.13-alpine`
+    * ✅ `astral/uv:0.9.10-python3.13-bookworm-slim`
+
+**Prefer alpine images due to their small size 🙏**
+
+## Examples
+
+examples can be found in the `examples/` directory
+
+### demos
+
+#### Python
+```sh
+uv run enval-cli --language python --base-path examples/demos/python/ --commit-hash 7f1baf1ce61251fa01df1395887d0831d15fcf28
+```
+
+#### GO
+```sh
+uv run enval-cli --language go --base-path examples/demos/go/ --commit-hash 1eef2e554c34fbf0ff48d8913c78c65d4f586e8d
+```
+
+#### Rust
+```sh
+uv run enval-cli --language rust --base-path examples/demos/rust/ --commit-hash 579aa9691590d9e1272a1792c15f17ef9adb16bf
+```
+
+#### Javascript
+```sh
+uv run enval-cli --language javascript --base-path examples/demos/javascript/ --commit-hash 8ae55b253b2a3a65cd5b8b32d9b1b5a2bbc02e77 --platform x86
+```
+
+#### Java
+```sh
+uv run enval-cli -l java -b examples/demos/java/ -c d9d3b58cfc66e1c47731b60026b73bab26eed920 -c 089dbc294b8be94f4e4a4e84f725cb249bc6014c -p x86
+```
+
+## Roadmap
+
+❌ Docker in Docker for seamless deployment
+
+❌ Autocomplete for command
+
+❌ Short options
+
+❌ Multiple parallelized commits
